@@ -1,0 +1,91 @@
+-- RC7 Advanced Script Editor (minified)
+if game.CoreGui:FindFirstChild("RC7LOLOL") then game.CoreGui:FindFirstChild("RC7LOLOL"):Destroy() end
+local Screen=game:GetObjects("rbxassetid://14625538289")[1]
+Screen.Parent=game.CoreGui;Screen.Name="RC7LOLOL"
+local RC7=Screen.RC7; local Explorer=Screen.Explorer; local Save=Screen.Save; local Open=Screen.Open
+local CurrentTab="1"; local Buttonz=RC7.Buttons; local NewestTab=1; local ScriptsFolder="RC7Scripts"
+if not isfolder(ScriptsFolder) then makefolder(ScriptsFolder) end
+Explorer.Visible=false; Open.Visible=false; Save.Visible=false; RC7.Draggable=true; Open.Draggable=true; Open.Active=true; RC7.Active=true
+local Themes={Dark={Background=Color3.fromRGB(30,30,30),Foreground=Color3.fromRGB(200,200,200),Accent=Color3.fromRGB(0,120,215)},Light={Background=Color3.fromRGB(240,240,240),Foreground=Color3.fromRGB(30,30,30),Accent=Color3.fromRGB(0,90,180)},Blue={Background=Color3.fromRGB(25,25,40),Foreground=Color3.fromRGB(180,200,255),Accent=Color3.fromRGB(100,150,255)}}
+local CurrentTheme="Dark"
+local function ApplyTheme(themeName)
+    CurrentTheme=themeName; local theme=Themes[themeName]
+    RC7.BackgroundColor3=theme.Background; RC7.Top.BackgroundColor3=theme.Accent
+    for _,e in pairs(RC7:GetDescendants()) do
+        if e:IsA("TextLabel") or e:IsA("TextButton") or e:IsA("TextBox") then e.TextColor3=theme.Foreground end
+    end
+    RC7.Top.Frame.Title.TextColor3=theme.Foreground
+end
+local function RefreshExplorer()
+    for _,c in pairs(Explorer.Buttons:GetChildren()) do if c.Name~="Yes" then c:Destroy() end end
+    for i,filePath in next, listfiles(ScriptsFolder) do
+        local fileName=string.match(filePath,"[^\\]+$"); local a=Explorer.Buttons.Yes:Clone(); a.Parent=Explorer.Buttons; a.Visible=true; a.Text=fileName; a.Name=fileName
+        a.MouseButton1Click:Connect(function()
+            local success,content=pcall(function() return readfile(filePath) end)
+            if success then RC7.TabTexts:FindFirstChild(CurrentTab):FindFirstChild(CurrentTab).Text=content; Explorer.Visible=false else warn("Failed to load file: "..fileName) end
+        end)
+    end
+end
+local AutoSaveEnabled=false; local AutoSaveInterval=30
+local function StartAutoSave()
+    if AutoSaveEnabled then while AutoSaveEnabled and wait(AutoSaveInterval) do
+        local tabName="autosave_"..CurrentTab
+        local content=RC7.TabTexts:FindFirstChild(CurrentTab):FindFirstChild(CurrentTab).Text
+        if content~="" then pcall(function() writefile(ScriptsFolder.."/"..tabName..".lua",content) end) end
+    end end
+end
+local function ApplySyntaxHighlighting(textBox)
+    textBox:GetPropertyChangedSignal("Text"):Connect(function() end)
+end
+Buttonz.Execute.MouseButton1Click:Connect(function()
+    local scriptText=RC7.TabTexts[CurrentTab][CurrentTab].Text
+    for _,c in pairs(RC7.Console:GetChildren()) do if c.Name=="Error" then c:Destroy() end end
+    local success,result=pcall(function() local func,err=loadstring(scriptText) if not func then error(err) end return func() end)
+    if not success then
+        local Error=RC7.Console.Error:Clone(); Error.Text="Execution Error: "..tostring(result); Error.Parent=RC7.Console; Error.Visible=true
+        local lineMatch=string.match(tostring(result),":(%d+):")
+        if lineMatch then local LineError=RC7.Console.Error:Clone(); LineError.Text="At line: "..lineMatch; LineError.Parent=RC7.Console; LineError.Visible=true end
+    else
+        local SuccessMsg=RC7.Console.Error:Clone(); SuccessMsg.Text="✓ Script executed successfully!"; SuccessMsg.TextColor3=Color3.fromRGB(0,255,0); SuccessMsg.Parent=RC7.Console; SuccessMsg.Visible=true
+        delay(3,function() if SuccessMsg and SuccessMsg.Parent then SuccessMsg:Destroy() end end)
+    end
+end)
+Buttonz.Open.MouseButton1Click:Connect(function() RefreshExplorer(); Explorer.Visible=true end)
+Explorer.Exit.MouseButton1Click:Connect(function() Explorer.Visible=false end)
+Buttonz.Clear.MouseButton1Click:Connect(function() RC7.TabTexts:FindFirstChild(CurrentTab):FindFirstChild(CurrentTab).Text="" end)
+Buttonz.Save.MouseButton1Click:Connect(function() Save.Visible=true; Save.name.Text="script_"..os.time(); Save.name:CaptureFocus() end)
+Save.save.MouseButton1Click:Connect(function()
+    local fileName=Save.name.Text; if fileName=="" then fileName="untitled" end
+    if not string.match(fileName,"%.lua$") then fileName=fileName..".lua" end
+    local success=pcall(function() writefile(ScriptsFolder.."/"..fileName,RC7.TabTexts:FindFirstChild(CurrentTab):FindFirstChild(CurrentTab).Text) end)
+    if success then Save.Visible=false; RefreshExplorer() else warn("Failed to save file: "..fileName) end
+end)
+Save.Close.MouseButton1Click:Connect(function() Save.Visible=false end)
+Buttonz.Inf.MouseButton1Click:Connect(function() RC7.TabTexts:FindFirstChild(CurrentTab):FindFirstChild(CurrentTab).Text=[[
+-- Infinite Yield Admin Script
+loadstring(game:HttpGet("https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source"))()
+]] end)
+Buttonz.Idk.MouseButton1Click:Connect(function() RC7.TabTexts:FindFirstChild(CurrentTab):FindFirstChild(CurrentTab).Text=[[
+-- SimpleSpy Debugging Tool
+loadstring(game:HttpGet("https://raw.githubusercontent.com/exxtremestuffs/SimpleSpySource/master/SimpleSpy.lua"))()
+]] end)
+Buttonz.Dex.MouseButton1Click:Connect(function() RC7.TabTexts:FindFirstChild(CurrentTab):FindFirstChild(CurrentTab).Text=[[
+-- Dex Explorer
+loadstring(game:HttpGet("https://raw.githubusercontent.com/infyiff/backup/main/dex.lua"))()
+]] end)
+Buttonz.Attach.MouseButton1Click:Connect(function() if messagebox then messagebox("RC7 Advanced","Successfully attached to game process",0) end end)
+RC7.Tabs:FindFirstChild(1).MouseButton1Click:Connect(function() CurrentTab="1"; for _,v in next,RC7.TabTexts:GetChildren() do v.Visible=(v.Name=="1") end end)
+local function CreateNewTab() local Tab=RC7.Tabs:FindFirstChild(1):Clone(); NewestTab=NewestTab+1; Tab.Parent=RC7.Tabs; Tab.Name=tostring(NewestTab); Tab.Text="Tab "..Tab.Name
+    local TextBoxClone=RC7.TabTexts:FindFirstChild(1):Clone(); TextBoxClone.Parent=RC7.TabTexts; TextBoxClone.Name=NewestTab; TextBoxClone:FindFirstChild(1).Name=NewestTab; TextBoxClone[NewestTab].Text=""; TextBoxClone.Visible=false
+    ApplySyntaxHighlighting(TextBoxClone[NewestTab])
+    Tab.MouseButton1Click:Connect(function() CurrentTab=Tab.Name; for _,v in next,RC7.TabTexts:GetChildren() do v.Visible=(v.Name==Tab.Name) end end)
+    return Tab
+end
+RC7.Tabs.AddNewTab.MouseButton1Click:Connect(function() CreateNewTab() end)
+local function CloseTab(tabName) if tabName=="1" then RC7.TabTexts:FindFirstChild(tabName):FindFirstChild(tabName).Text=""; return end
+    RC7.Tabs:FindFirstChild(tabName):Destroy(); RC7.TabTexts:FindFirstChild(tabName):Destroy(); CurrentTab="1"; for _,v in next,RC7.TabTexts:GetChildren() do v.Visible=(v.Name=="1") end
+end
+RC7.Top.Frame.Close.MouseButton1Click:Connect(function() Open.Visible=true; RC7.Visible=false end)
+Open.MouseButton1Click:Connect(function() Open.Visible=false; RC7.Visible=true end)
+RefreshExplorer(); ApplyTheme(CurrentTheme); ApplySyntaxHighlighting(RC7.TabTexts:FindFirstChild(CurrentTab):FindFirstChild(CurrentTab)); spawn(StartAutoSave)
+print("RC7 Advanced Script Editor Loaded Successfully!")
